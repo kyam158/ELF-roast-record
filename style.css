@@ -835,7 +835,8 @@ td input {
   }
 
   .viewer-actions {
-    grid-template-columns: repeat(4, auto);
+    display: flex;
+    flex-wrap: wrap;
   }
 
   .viewer-actions-bottom {

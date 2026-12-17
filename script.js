@@ -891,6 +891,8 @@
 
   function renderViewMode(record) {
     var safeRecord = record || collectRecord();
+    const paperParams = new URLSearchParams({ files: "", record: safeRecord.id });
+    document.getElementById("viewPaperLink").href = "./handwriting.html?" + paperParams;
     viewTitle.textContent = historyTitle(safeRecord);
     viewOverview.innerHTML = [
       viewerCard("基本情報", [

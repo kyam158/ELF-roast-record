@@ -19,6 +19,7 @@
       </div>
       <input id="search" type="search" placeholder="日付・国名・農園・品種で検索" aria-label="記録を検索">
       <div data-backup-tools></div>
+      <p id="recordNotice" role="status" hidden></p>
       <div id="entries"></div>
     </aside>
     <div class="file-tools">
@@ -105,6 +106,7 @@
   }
   const dialog = $("dialog");
   const folder = $("#folder");
+  let requestedRecordId = new URLSearchParams(window.location.search).get("record");
   let records = [], folders = [], results = [], current;
   window.initializeFileRorControls(() => drawProfile(current));
   let enlarged = false;
@@ -152,14 +154,23 @@
       button.onclick = () => select(index);
       list.append(button);
     });
-    select(Math.max(0, results.findIndex(r => r.id === current?.id)));
+    const index = results.findIndex(record => record.id === (requestedRecordId || current?.id));
+    const requestedRecordMissing = Boolean(requestedRecordId) && index === -1;
+    const notice = $("#recordNotice");
+    notice.hidden = !requestedRecordMissing;
+    notice.textContent = requestedRecordMissing ? "指定の記録はこの端末の履歴にありません。" : "";
+    select(requestedRecordMissing ? -1 : Math.max(0, index));
   }
 
   function select(index) {
     current = results[index];
+    if (current) {
+      requestedRecordId = null;
+      $("#recordNotice").hidden = true;
+    }
     $("#position").value = current ? `${index + 1} / ${results.length}` : "0 / 0";
-    $("#prev").disabled = index === 0;
-    $("#next").disabled = index >= results.length - 1;
+    $("#prev").disabled = index <= 0;
+    $("#next").disabled = !current || index >= results.length - 1;
     $("#prev").onclick = () => select(index - 1);
     $("#next").onclick = () => select(index + 1);
     $("#zoom").disabled = !current;
