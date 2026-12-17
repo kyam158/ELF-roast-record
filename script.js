@@ -60,6 +60,15 @@
   let chartResizeObserver = null;
   let chartUpdateTimer = 0;
   let chartPrintMode = false;
+  let rorRange = "all";
+
+  if (document.body.classList.contains("files")) {
+    window.initializeFileRorControls = initializeRorControls;
+    window.drawFileProfile = (canvas, record) => {
+      drawRoastChartForTarget({canvas, context: canvas.getContext("2d"), record});
+    };
+    return;
+  }
 
   initTables();
   initializeRoastChart();
@@ -68,6 +77,20 @@
   loadInitialData();
   renderHistory();
   updateComputedFields();
+
+  window.addEventListener("roastbackuprestore", event => {
+    renderHistory();
+    if (!event.detail.replacedIds.includes(currentId)) return;
+    if (currentMode === "view") {
+      const record = readJson(STORAGE_KEY, []).find(item => item.id === currentId);
+      if (record) enterViewMode(record, activeViewTab);
+    } else {
+      setStatus("履歴更新済み・編集中の内容あり");
+    }
+  });
+  window.addEventListener("storage", event => {
+    if (event.key === STORAGE_KEY || !event.key) renderHistory();
+  });
 
   function bindEvents() {
     form.addEventListener("submit", function (event) {
@@ -166,9 +189,14 @@
       phasesBody.appendChild(row);
     });
 
-    for (var minute = 0; minute <= 15; minute += 1) {
+    const logHeader = logBody.closest("table").tHead;
+    const secondHeader = logHeader.rows[0].cloneNode(true);
+    secondHeader.className = "print-log-header";
+    secondHeader.setAttribute("aria-hidden", "true");
+    logHeader.append(secondHeader);
+    for (let minute = 0; minute <= 15; minute += 0.5) {
       var logRow = document.createElement("tr");
-      var label = minute + ":00";
+      var label = secondsToTime(minute * 60);
       logRow.innerHTML = [
         "<td>" + label + "</td>",
         "<td><input type=\"number\" step=\"0.1\" inputmode=\"decimal\" data-log=\"temp\" data-minute=\"" + minute + "\" aria-label=\"" + label + " 温度\"></td>",
@@ -176,6 +204,11 @@
         "<td><input type=\"text\" inputmode=\"decimal\" data-log=\"gas\" data-minute=\"" + minute + "\" aria-label=\"" + label + " ガス圧\"></td>",
         "<td><input type=\"text\" inputmode=\"decimal\" data-log=\"damper\" data-minute=\"" + minute + "\" aria-label=\"" + label + " ダンパー\"></td>"
       ].join("");
+      if (!Number.isInteger(minute)) {
+        logRow.deleteCell(4);
+        logRow.deleteCell(3);
+        logRow.insertCell().colSpan = 2;
+      }
       logBody.appendChild(logRow);
     }
   }
@@ -223,6 +256,7 @@
       events: {},
       phases: calculatePhases().values,
       logs: [],
+      halfLogs: [],
       memo: valueOf("memo")
     };
 
@@ -241,6 +275,13 @@
         gas: getLogInput(minute, "gas").value,
         damper: getLogInput(minute, "damper").value
       });
+      if (minute < 15) {
+        record.halfLogs.push({
+          time: minute + ":30",
+          temp: getLogInput(minute + 0.5, "temp").value,
+          ror: getLogInput(minute + 0.5, "ror").value
+        });
+      }
     }
 
     return record;
@@ -273,6 +314,9 @@
       getLogInput(minute, "ror").value = log.ror || "";
       getLogInput(minute, "gas").value = log.gas || "";
       getLogInput(minute, "damper").value = log.damper || "";
+      if (minute < 15) {
+        getLogInput(minute + 0.5, "temp").value = record.halfLogs?.[minute]?.temp ?? "";
+      }
     }
 
     updateComputedFields();
@@ -306,21 +350,13 @@
   }
 
   function updateRor() {
-    var previousTemp = null;
-    for (var minute = 0; minute <= 15; minute += 1) {
-      var tempInput = getLogInput(minute, "temp");
-      var rorInput = getLogInput(minute, "ror");
-      var currentTemp = tempInput.value.trim() === "" ? null : Number(tempInput.value);
-
-      rorInput.value = "";
-      if (currentTemp !== null && Number.isFinite(currentTemp) && previousTemp !== null) {
-        rorInput.value = (currentTemp - previousTemp).toFixed(1);
-      }
-      if (currentTemp !== null && Number.isFinite(currentTemp)) {
-        previousTemp = currentTemp;
-      } else {
-        previousTemp = null;
-      }
+    let previous;
+    for (let minute = 0; minute <= 15; minute += 0.5) {
+      const temp = parseChartNumber(getLogInput(minute, "temp").value);
+      const elapsed = previous ? minute - previous.minute : Infinity;
+      getLogInput(minute, "ror").value = temp !== null && elapsed <= 1
+        ? ((temp - previous.temp) / elapsed).toFixed(1) : "";
+      if (temp !== null) previous = { minute, temp };
     }
   }
 
@@ -914,11 +950,11 @@
 
   function renderViewLog(record) {
     var rows = [];
-    for (var minute = 0; minute <= 15; minute += 1) {
-      var log = record.logs && record.logs[minute] ? record.logs[minute] : {};
+    for (let minute = 0; minute <= 15; minute += 0.5) {
+      const log = savedLog(record, minute);
       rows.push([
         "<tr>",
-        "<td>" + minute + ":00</td>",
+        "<td>" + secondsToTime(minute * 60) + "</td>",
         "<td>" + escapeHtml(log.temp || "") + "</td>",
         "<td>" + escapeHtml(log.ror || "") + "</td>",
         "<td>" + escapeHtml(log.gas || "") + "</td>",
@@ -1038,6 +1074,7 @@
     ];
     for (var minute = 0; minute <= 15; minute += 1) {
       headers.push(minute + ":00 温度", minute + ":00 ROR", minute + ":00 ガス圧", minute + ":00 ダンパー");
+      if (minute < 15) headers.push(minute + ":30 温度", minute + ":30 ROR");
     }
     var rows = records.map(recordToCsvRow);
     var csv = [headers].concat(rows).map(function (row) {
@@ -1092,6 +1129,10 @@
     for (var minute = 0; minute <= 15; minute += 1) {
       var log = record.logs && record.logs[minute] ? record.logs[minute] : {};
       row.push(log.temp || "", log.ror || "", log.gas || "", log.damper || "");
+      if (minute < 15) {
+        const half = savedLog(record, minute + 0.5);
+        row.push(half.temp ?? "", half.ror ?? "");
+      }
     }
     return row;
   }
@@ -1157,40 +1198,71 @@
     }
     window.addEventListener("beforeprint", prepareChartForPrint);
     window.addEventListener("afterprint", restoreChartAfterPrint);
+    initializeRorControls(drawRoastChart);
   }
 
-  function collectChartData() {
+  function initializeRorControls(redraw) {
+    document.querySelectorAll("[data-ror-controls]").forEach(controls => {
+      controls.innerHTML = [
+        "<label>ROR表示 <select aria-label=\"ROR表示\">",
+        "<option value=\"all\">全区間</option>",
+        "<option value=\"after-bottom\">ボトム以降</option>",
+        "</select></label>",
+        "<span role=\"status\"></span>"
+      ].join("");
+      const select = controls.querySelector("select");
+      select.addEventListener("change", event => {
+        event.stopPropagation();
+        rorRange = select.value;
+        redraw();
+      });
+    });
+  }
+
+  // Preserve the original whole-minute indexes for existing histories and drafts.
+  function savedLog(record, minute) {
+    const series = Number.isInteger(minute) ? record.logs : record.halfLogs;
+    return series?.[Math.floor(minute)] || {};
+  }
+
+  function collectChartData(record) {
     let temperatures = [];
     const rors = [];
+    let lastTemperatureMinute = null;
     const events = [
       { key: "bottom", label: "BOTTOM" },
       { key: "dryEnd", label: "DRY END" },
       { key: "firstCrack", label: "FC" },
       { key: "endTemp", label: "END" }
     ];
-    const endPoint = getEndChartPoint();
-
-    for (let minute = 0; minute <= 15; minute += 1) {
-      const temp = parseChartNumber(getLogInput(minute, "temp").value);
-      const ror = parseChartNumber(getLogInput(minute, "ror").value);
+    for (let minute = 0; minute <= 15; minute += 0.5) {
+      const log = record && savedLog(record, minute);
+      const temp = parseChartNumber(record ? log?.temp : getLogInput(minute, "temp").value);
+      if (!Number.isInteger(minute) && temp === null) continue;
+      const ror = parseChartNumber(record ? log?.ror : getLogInput(minute, "ror").value);
       temperatures.push({ minute: minute, value: temp });
-      rors.push({ minute: minute, value: ror });
+      rors.push({ minute, value: ror, startMinute: lastTemperatureMinute });
+      if (temp !== null) lastTemperatureMinute = minute;
     }
 
-    temperatures = applyEndPointToTemperatures(temperatures, endPoint);
-
     const chartEvents = events.map(function (eventItem) {
-      const seconds = parseTimeToSeconds(getEventTimeInput(eventItem.key).value);
+      const saved = record?.events?.[eventItem.key];
+      const seconds = parseTimeToSeconds(record ? saved?.time : getEventTimeInput(eventItem.key).value);
       return {
         key: eventItem.key,
         label: eventItem.label,
         minute: seconds === null ? null : seconds / 60,
-        temp: parseChartNumber(getEventTempInput(eventItem.key).value)
+        temp: parseChartNumber(record ? saved?.temp : getEventTempInput(eventItem.key).value)
       };
     }).filter(function (eventItem) {
       return eventItem.minute !== null && eventItem.minute >= 0;
     });
-    const xMax = getChartXMax(temperatures, chartEvents);
+    const end = chartEvents.find(event => event.key === "endTemp");
+    const bottom = chartEvents.find(event => event.key === "bottom");
+    if (end && end.temp !== null) {
+      temperatures = applyEndPointToTemperatures(temperatures, {minute: end.minute, value: end.temp});
+    }
+    const xMax = end ? Math.max(BASE_CHART_MAX_MINUTE, Math.ceil(end.minute)) : BASE_CHART_MAX_MINUTE;
 
     return {
       temperatures: temperatures.filter(function (point) {
@@ -1199,23 +1271,11 @@
       rors: rors.filter(function (point) {
         return point.minute <= xMax;
       }),
+      bottomMinute: bottom?.minute ?? null,
       events: chartEvents.filter(function (eventItem) {
         return eventItem.minute <= xMax;
       }),
       xMax: xMax
-    };
-  }
-
-  function getEndChartPoint() {
-    const seconds = parseTimeToSeconds(getEventTimeInput("endTemp").value);
-    const temp = parseChartNumber(getEventTempInput("endTemp").value);
-
-    if (seconds === null || temp === null) {
-      return null;
-    }
-    return {
-      minute: seconds / 60,
-      value: temp
     };
   }
 
@@ -1268,28 +1328,27 @@
     });
   }
 
-  function getChartXMax(temperatures, events) {
-    const endEvent = events.find(function (eventItem) {
-      return eventItem.key === "endTemp";
-    });
-    if (endEvent && endEvent.minute > BASE_CHART_MAX_MINUTE) {
-      return Math.ceil(endEvent.minute);
-    }
-    return BASE_CHART_MAX_MINUTE;
-  }
-
   function drawRoastChart() {
     getChartTargets().forEach(drawRoastChartForTarget);
   }
 
   function drawRoastChartForTarget(target) {
-    const data = collectChartData();
+    const data = collectChartData(target.record);
     const hasTemperature = data.temperatures.some(function (point) {
       return point.value !== null;
     });
     const hasRor = data.rors.some(function (point) {
       return point.value !== null;
     });
+    const afterBottom = rorRange === "after-bottom" && data.bottomMinute !== null;
+    if (afterBottom) {
+      data.rors = data.rors.filter(point =>
+        point.minute > data.bottomMinute &&
+        (point.value === null || (point.startMinute !== null && point.startMinute >= data.bottomMinute))
+      );
+    }
+    const hasVisibleRor = data.rors.some(point => point.value !== null);
+    syncRorControls(data.bottomMinute, hasTemperature || hasRor, afterBottom, hasVisibleRor);
     const canvas = target.canvas;
     const context = target.context;
     const wrapper = canvas.parentElement;
@@ -1301,7 +1360,13 @@
     }
 
     wrapper.classList.add("has-data");
-    const size = resizeChartTarget(target, false);
+    // Keep the file's canvas independent of preview zoom and print scaling.
+    const size = target.record ? {width: 800, height: 400} : resizeChartTarget(target, false);
+    if (target.record) {
+      canvas.width = size.width * 3;
+      canvas.height = size.height * 3;
+      context.scale(3, 3);
+    }
     const ctx = context;
     const isPrint = isChartPrintMode();
     const plot = {
@@ -1315,13 +1380,27 @@
 
     const scales = buildChartScales(data, plot);
     clearChartTarget(target, false);
-    drawAxes(ctx, plot, scales, size);
+    drawAxes(ctx, plot, scales, size, afterBottom, hasVisibleRor);
     drawEventMarkers(ctx, plot, scales, data.events);
     drawTemperatureLine(ctx, plot, scales, data.temperatures);
-    drawRorLine(ctx, plot, scales, data.rors);
+    drawRorLine(ctx, plot, scales, data.rors, afterBottom);
   }
 
-  function drawAxes(ctx, plot, scales, size) {
+  function syncRorControls(bottomMinute, hasData, afterBottom, hasVisibleRor) {
+    const notice = bottomMinute === null ? "ボトム時刻を入力すると切り替えられます" :
+      afterBottom && !hasVisibleRor ? "ボトム以降のRORデータがありません" : "";
+    document.querySelectorAll("[data-ror-controls]").forEach(controls => {
+      const select = controls.querySelector("select");
+      if (!select) return;
+      controls.hidden = !hasData;
+      select.disabled = bottomMinute === null;
+      select.value = afterBottom ? "after-bottom" : "all";
+      const status = controls.querySelector("[role=status]");
+      if (status.textContent !== notice) status.textContent = notice;
+    });
+  }
+
+  function drawAxes(ctx, plot, scales, size, afterBottom, hasVisibleRor) {
     const isNarrow = size.width < 560;
     const xLabelStep = isNarrow ? 2 : 1;
 
@@ -1356,9 +1435,11 @@
     });
 
     ctx.textAlign = "left";
-    scales.rorTicks.forEach(function (tick) {
-      ctx.fillText(formatAxisNumber(tick), plot.left + plot.width + 7, scales.rorY(tick));
-    });
+    if (!afterBottom || hasVisibleRor) {
+      scales.rorTicks.forEach(function (tick) {
+        ctx.fillText(formatAxisNumber(tick), plot.left + plot.width + 7, scales.rorY(tick));
+      });
+    }
 
     ctx.strokeStyle = "#cfd8d2";
     ctx.beginPath();
@@ -1373,7 +1454,7 @@
     ctx.textBaseline = "top";
     ctx.fillText("温度 ℃", plot.left, 0);
     ctx.textAlign = "right";
-    ctx.fillText("ROR", plot.left + plot.width, 0);
+    ctx.fillText(afterBottom ? "ROR（ボトム以降）" : "ROR", plot.left + plot.width, 0);
     ctx.restore();
   }
 
@@ -1385,12 +1466,22 @@
     });
   }
 
-  function drawRorLine(ctx, plot, scales, points) {
+  function drawRorLine(ctx, plot, scales, points, afterBottom) {
     drawSegmentedLine(ctx, points, scales.x, scales.rorY, {
       color: "#7b6a56",
       width: isChartPrintMode() ? 1.6 : 2.2,
       dash: [7, 5]
     });
+    if (!afterBottom) return;
+    ctx.save();
+    ctx.fillStyle = "#7b6a56";
+    points.forEach((point, index) => {
+      if (point.value === null || points[index - 1]?.value != null || points[index + 1]?.value != null) return;
+      ctx.beginPath();
+      ctx.arc(scales.x(point.minute), scales.rorY(point.value), 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
   }
 
   function drawEventMarkers(ctx, plot, scales, events) {

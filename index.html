@@ -7,6 +7,7 @@
   <title>ELF Roast Record</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="backup.css">
 </head>
 <body class="mode-edit">
   <header class="site-header">
@@ -156,6 +157,7 @@
           <h2 id="chart-title">焙煎プロファイル</h2>
         </div>
         <div class="chart-wrapper">
+          <div class="ror-controls" data-ror-controls hidden></div>
           <div class="chart-legend" aria-hidden="true">
             <span><i class="legend-line temp-line"></i>温度</span>
             <span><i class="legend-line ror-line"></i>ROR</span>
@@ -169,9 +171,9 @@
       <section class="record-section" aria-labelledby="log-title">
         <div class="section-heading">
           <span>7</span>
-          <h2 id="log-title">1分ごとのログ</h2>
+          <h2 id="log-title">30秒ごとの温度ログ</h2>
         </div>
-        <div class="log-table-wrap" tabindex="0" aria-label="1分ごとのログ表">
+        <div class="log-table-wrap" tabindex="0" aria-label="30秒ごとの温度ログ表">
           <table class="log-table">
             <thead>
               <tr>
@@ -242,6 +244,7 @@
 
         <section class="viewer-panel" id="panel-profile" role="tabpanel" aria-labelledby="tab-profile" data-view-panel="profile" hidden>
           <div class="viewer-chart chart-wrapper">
+            <div class="ror-controls" data-ror-controls hidden></div>
             <div class="chart-legend" aria-hidden="true">
               <span><i class="legend-line temp-line"></i>温度</span>
               <span><i class="legend-line ror-line"></i>ROR</span>
@@ -286,11 +289,13 @@
       <div class="section-heading">
         <span>10</span>
         <h2 id="history-title">履歴</h2>
+        <a class="button-link" style="margin-left:auto" href="./handwriting.html?files" target="_blank" rel="noopener">焙煎ファイル</a>
       </div>
       <div class="history-tools">
         <input type="search" id="historySearch" placeholder="履歴を検索" aria-label="履歴を検索">
         <span id="historyCount">0件</span>
       </div>
+      <div data-backup-tools></div>
       <div class="history-mode-tabs" role="tablist" aria-label="履歴の表示方法">
         <button type="button" class="is-active" data-history-mode="all">すべて</button>
         <button type="button" data-history-mode="area">エリア</button>
@@ -303,5 +308,6 @@
   </main>
 
   <script src="script.js"></script>
+  <script src="backup.js"></script>
 </body>
 </html>

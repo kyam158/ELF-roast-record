@@ -1,0 +1,134 @@
+[data-backup-tools] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block: 0 12px;
+}
+
+[data-backup-tools] [role="status"] {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+#roastBackupDialog {
+  width: min(720px, calc(100% - 24px));
+  max-height: min(85vh, 720px);
+  margin: auto;
+  padding: 16px;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  line-height: 1.55;
+  overflow: auto;
+}
+
+#roastBackupDialog::backdrop {
+  background: rgb(15 34 24 / 50%);
+}
+
+#roastBackupDialog h2 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+}
+
+#roastBackupDialog p {
+  margin: 8px 0;
+  font-size: 0.875rem;
+}
+
+#roastBackupDialog .backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#roastBackupDialog form {
+  display: block;
+  margin-block: 12px;
+}
+
+#roastBackupDialog form[hidden] {
+  display: none;
+}
+
+#roastBackupDialog .primary {
+  background: var(--elf-green);
+  color: #fff;
+}
+
+#roastBackupDialog fieldset {
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 8px;
+  border: 1px solid var(--line);
+}
+
+#roastBackupDialog legend {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+#roastBackupDialog .backup-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#roastBackupDialog label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+#roastBackupDialog label input {
+  appearance: auto;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--elf-green);
+}
+
+#roastBackupDialog label small {
+  display: block;
+}
+
+#roastBackupDialog table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+#roastBackupDialog th,
+#roastBackupDialog td {
+  padding: 5px 6px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#roastBackupDialog th:first-child {
+  width: 26%;
+}
+
+@media print {
+  [data-backup-tools],
+  #roastBackupDialog {
+    display: none !important;
+  }
+}

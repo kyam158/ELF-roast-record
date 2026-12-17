@@ -345,6 +345,39 @@ td input:focus {
   background: #fff;
 }
 
+.ror-controls:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+  color: var(--elf-green);
+  font-size: 0.875rem;
+}
+
+.ror-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ror-controls select {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+
+@media print {
+  .ror-controls:not([hidden]) {
+    display: none;
+  }
+}
+
 .chart-legend {
   display: flex;
   gap: 18px;
@@ -460,6 +493,13 @@ td input {
 
 .log-table {
   min-width: 680px;
+}
+
+@media screen {
+  .print-log-header { display: none; }
+  #logBody tr:nth-child(even), #viewLogBody tr:nth-child(even) {
+    background: var(--elf-green-light);
+  }
 }
 
 .log-table th:first-child,
@@ -1219,6 +1259,30 @@ td input {
 
   .log-table {
     font-size: 0.68rem;
+    display: block;
+  }
+
+  .log-table thead {
+    display: flex;
+    gap: 4mm;
+  }
+
+  #logBody {
+    display: grid;
+    grid-template-rows: repeat(16, auto);
+    grid-auto-flow: column;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 4mm;
+  }
+
+  .log-table tr {
+    display: grid;
+    grid-template-columns: 10mm repeat(4, minmax(0, 1fr));
+    align-items: center;
+  }
+
+  .log-table thead tr {
+    width: calc(50% - 2mm);
   }
 
   .log-table th:first-child,

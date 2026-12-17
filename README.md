@@ -17,6 +17,8 @@ ELF-Roast-Record-Final/
   index.html
   style.css
   script.js
+  backup.js
+  backup.css
   handwriting.html
   handwriting.css
   handwriting.js
@@ -36,6 +38,12 @@ ELF-Roast-Record-Final/
 - 下書き: `elfRoastRecordFinal.draft.v1`
 
 過去の試作版や別アプリの保存データとは共有しません。
+
+## バックアップ・復元
+
+履歴または焙煎ファイルの「バックアップ」から「書き出す」を選ぶと、保存済みの焙煎記録とフォルダが１つのJSONファイルにまとまります。ファイルをAirDropやiCloud Driveなどで別の端末へ渡し、その端末の「バックアップ」から「読み込む」を選んでください。
+
+新規の記録は追加されます。同じ記録IDで入力内容が異なる場合は、表示される差分と保存日時を確認し、残す方を選んで「履歴に統合する」を押します。両方にある同名フォルダは、記録の所属をまとめます。下書きはバックアップの対象外です。
 
 ## 手書き用PDF
 

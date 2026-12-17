@@ -150,6 +150,23 @@
     </article>
     </div>
   </main>
-  <script src="./handwriting.js"></script>
+  <script>
+    const files = new URLSearchParams(location.search).has("files");
+    if (files) {
+      document.body.classList.add("files");
+      for (const href of ["./files.css", "./backup.css"]) {
+        const css = document.createElement("link");
+        css.rel = "stylesheet";
+        css.href = href;
+        document.head.append(css);
+      }
+    }
+    for (const src of files ? ["./script.js", "./files.js", "./backup.js"] : ["./handwriting.js"]) {
+      const script = document.createElement("script");
+      script.async = false;
+      script.src = src;
+      document.body.append(script);
+    }
+  </script>
 </body>
 </html>
