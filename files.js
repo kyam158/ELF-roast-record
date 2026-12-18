@@ -272,7 +272,34 @@
   dialog.onclose = refresh;
   folder.onchange = filter;
   $("#search").oninput = filter;
-  $("#print").onclick = () => window.print();
+  $("#print").onclick = () => {
+    if (!current) return;
+    const tab = window.open("about:blank", "_blank");
+    if (tab) tab.opener = null;
+    const filename = "elf-roast-" + (current.basic?.roastDate || "record") + ".pdf";
+    const button = $("#print");
+    button.disabled = true;
+    try {
+      const pdf = window.createRoastPdf(sheet, profile);
+      const url = URL.createObjectURL(pdf);
+      if (tab && !tab.closed) {
+        tab.location.replace(url);
+      } else {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 300000);
+    } catch {
+      if (tab) tab.close();
+      window.alert("印刷用PDFを作成できませんでした。ページを再読み込みしてお試しください。");
+    } finally {
+      button.disabled = !current;
+    }
+  };
 
   function fit() {
     const scale = enlarged ? 1.25 : Math.min(1, preview.clientWidth / sheet.offsetWidth);

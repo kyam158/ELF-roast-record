@@ -1516,17 +1516,20 @@
       ctx.stroke();
       ctx.fillText(eventItem.label, x, labelY);
       if (eventItem.key === "endTemp" && eventItem.temp !== null) {
-        drawEndEventPoint(ctx, plot, scales, eventItem);
+        drawEndEventPoint(ctx, plot, scales, eventItem, labelY);
       }
     });
     ctx.restore();
   }
 
-  function drawEndEventPoint(ctx, plot, scales, eventItem) {
+  function drawEndEventPoint(ctx, plot, scales, eventItem, eventLabelY) {
     const x = scales.x(eventItem.minute);
     const y = scales.tempY(eventItem.temp);
     const label = formatAxisNumber(eventItem.temp) + "℃";
-    const labelY = Math.max(plot.top + 2, Math.min(plot.top + plot.height - 12, y - 18));
+    const labelHeight = isChartPrintMode() ? 9 : 11;
+    const abovePoint = y - 18;
+    const preferredY = abovePoint >= eventLabelY + labelHeight ? abovePoint : Math.max(y + 6, eventLabelY + labelHeight);
+    const labelY = Math.max(plot.top + 2, Math.min(plot.top + plot.height - 12, preferredY));
 
     ctx.save();
     ctx.setLineDash([]);
