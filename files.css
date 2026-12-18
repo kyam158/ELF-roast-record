@@ -167,17 +167,57 @@ dialog p, dialog form { margin: 16px 0; overflow-wrap: anywhere; }
   .handwriting-preview { width: 100%; }
 }
 @media print {
+  body.files {
+    display: block;
+    color-scheme: light;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
   .files .handwriting-stage, .files .handwriting-preview {
+    break-after: auto !important;
+    page-break-after: auto !important;
     break-inside: auto !important;
     overflow: visible !important;
+    max-width: none;
   }
-  .profile-page {
+  /* Use block flow at page boundaries so WebKit can keep each sheet together. */
+  body.files .sheet {
+    display: block;
+    width: 100% !important;
+    max-width: 279mm !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+  .files .sheet > * + * { margin-top: 2mm; }
+  .files .sheet-header { height: 14mm; }
+  .files .top-grid { height: 30mm; }
+  .files .event-phase-grid { height: 33mm; }
+  .files .log-section { height: 78mm; }
+  .files .memo-section {
+    height: 18mm !important;
+    background: #fff;
+  }
+  .files .memo-lines {
+    height: 11mm !important;
+    line-height: 3.6mm;
+    background: #fff;
+    color: #000;
+    -webkit-text-fill-color: #000;
+  }
+  .files .profile-page {
+    page-break-before: always;
     break-before: page;
-    width: 282mm;
-    height: 190mm;
-    margin: 0 auto;
   }
-  body.files { display: block; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .files .profile-heading { height: 12mm; }
+  .files .profile-plot { height: 125mm; }
+  .files .profile-events { height: 16mm; }
   .file-head, aside, .file-tools, #extra, dialog { display: none; }
   .event-phase-grid td, .event-phase-grid th { padding-block: .25mm; }
 }
