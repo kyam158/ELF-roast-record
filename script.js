@@ -64,6 +64,7 @@
 
   if (document.body.classList.contains("files")) {
     window.initializeFileRorControls = initializeRorControls;
+    window.formatRoastAltitude = formatAltitude;
     window.drawFileProfile = (canvas, record) => {
       drawRoastChartForTarget({canvas, context: canvas.getContext("2d"), record});
     };
@@ -905,7 +906,7 @@
         ["農園", valueAt(safeRecord, "bean.farm")],
         ["品種", valueAt(safeRecord, "bean.variety")],
         ["プロセス", valueAt(safeRecord, "bean.process")],
-        ["標高", withUnit(valueAt(safeRecord, "bean.altitude"), "m")]
+        ["標高", formatAltitude(valueAt(safeRecord, "bean.altitude"))]
       ]),
       viewerCard("投入条件", [
         ["生豆重量", withUnit(valueAt(safeRecord, "charge.greenWeight"), "g")],
@@ -1040,6 +1041,11 @@
 
   function withUnit(value, unit) {
     return value ? value + unit : "";
+  }
+
+  function formatAltitude(value) {
+    const altitude = String(value ?? "").trim();
+    return !altitude || /[mｍＭ]$/i.test(altitude) ? altitude : altitude + "m";
   }
 
   function deleteHistory(id) {

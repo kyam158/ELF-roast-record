@@ -986,6 +986,10 @@ td input {
 }
 
 @media print {
+  #altitude::placeholder {
+    color: transparent;
+  }
+
   @page {
     size: A4 portrait;
     margin: 5mm;

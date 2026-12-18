@@ -4,6 +4,9 @@
   const folderKey = "elfRoastRecordFinal.folders.v1";
   const $ = selector => document.querySelector(selector);
   const sheet = $(".sheet");
+  const altitudeField = sheet.querySelector("#paperAltitude");
+  altitudeField.querySelector("em").remove();
+  altitudeField.classList.remove("unit");
   const preview = $(".handwriting-preview");
   document.title = "焙煎ファイル | ELF Roast Record";
   preview.setAttribute("aria-label", "焙煎記録用紙");
@@ -178,7 +181,7 @@
     const extra = [];
     const {basic = {}, bean = {}, charge = {}, events = {}, phases = {}, logs = []} = record;
     const values = [basic.roastDate, basic.airTemp, bean.country, bean.farm, bean.variety,
-      bean.process, bean.altitude, charge.greenWeight, charge.chargeTemp, charge.roastedWeight, charge.weightLoss];
+      bean.process, window.formatRoastAltitude(bean.altitude), charge.greenWeight, charge.chargeTemp, charge.roastedWeight, charge.weightLoss];
     sheet.querySelectorAll(".line-field b").forEach((field,i) => {
       field.textContent = values[i] ?? "";
       if (field.scrollWidth > field.clientWidth) extra.push(field.previousElementSibling.textContent + "　" + field.textContent);
