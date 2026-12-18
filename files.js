@@ -46,18 +46,6 @@
     </dialog>`);
   preview.insertAdjacentHTML("afterend", '<pre id="extra"></pre>');
   const stage = $(".handwriting-stage");
-  const logSection = sheet.querySelector(".log-section");
-  logSection.querySelector("h2").textContent = "30秒ごとの温度ログ";
-  logSection.setAttribute("aria-label", "30秒ごとの温度ログ");
-  logSection.querySelectorAll("tbody").forEach((body, side) => {
-    const sample = body.rows[0];
-    body.replaceChildren();
-    for (let step = side * 16; step < (side ? 31 : 16); step++) {
-      const row = sample.cloneNode(true);
-      row.cells[0].textContent = Math.floor(step / 2) + (step % 2 ? ":30" : ":00");
-      body.append(row);
-    }
-  });
   stage.insertAdjacentHTML("beforeend", `
     <article class="sheet profile-page" aria-label="焙煎プロファイル">
       <div class="profile-heading">

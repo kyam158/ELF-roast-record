@@ -47,7 +47,7 @@ ELF-Roast-Record-Final/
 
 ## 手書き用PDF
 
-通常画面の「手書き用紙」ボタンは、A4横1ページの固定PDF `handwriting-sheet.pdf` を開きます。
+通常画面の「手書き用紙」ボタンは、A4横1ページの固定PDF `handwriting-sheet.pdf` を開きます。温度欄は0:00から15:00まで30秒刻みです。
 
 PDFの元ファイルは `handwriting.html`、`handwriting.css`、`handwriting.js` です。レイアウトを変更した場合は、以下のようにChromeでPDFを再生成してください。
 
@@ -58,6 +58,7 @@ HTML_URL=$(python3 -c 'from pathlib import Path; print(Path("handwriting.html").
   --headless \
   --disable-gpu \
   --no-sandbox \
+  --no-pdf-header-footer \
   --print-to-pdf=handwriting-sheet.pdf \
   "$HTML_URL"
 ```

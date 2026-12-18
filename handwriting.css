@@ -48,7 +48,7 @@ body {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-rows: 14mm 34mm 34mm 74mm 24mm;
+  grid-template-rows: 14mm 32mm 34mm 82mm 18mm;
   gap: 2mm;
   background: #fff;
   transform-origin: top left;
@@ -230,6 +230,7 @@ h2 {
 
 .log-grid {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
   gap: 3mm;
   height: auto;
   width: 100%;
@@ -242,7 +243,7 @@ h2 {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  height: 59mm;
+  height: auto;
   overflow: hidden;
   box-sizing: border-box;
   font-size: 8.3pt;
@@ -253,11 +254,13 @@ h2 {
 }
 
 .log-table tbody tr {
-  height: 7.6mm;
+  height: 4.1mm;
 }
 
 .log-table th,
 .log-table td {
+  padding: 0.25mm 0.8mm;
+  line-height: 1.15;
   min-width: 0;
   overflow: hidden;
   box-sizing: border-box;
@@ -326,6 +329,10 @@ h2 {
     padding: 1.5mm 3mm;
   }
 
+  body:not(.files) .handwriting-sheet {
+    grid-template-rows: 14mm 32mm 34mm 82mm 18mm;
+  }
+
   .brand img {
     width: 10mm;
     height: 10mm;
@@ -378,7 +385,7 @@ h2 {
     width: 100%;
     min-width: 0;
     max-width: 100%;
-    height: 56mm;
+    height: auto;
     table-layout: fixed;
     border-collapse: collapse;
     overflow: hidden;
@@ -390,12 +397,12 @@ h2 {
   }
 
   .log-table tbody tr {
-    height: 7.2mm;
+    height: 4.1mm;
   }
 
   .log-table th,
   .log-table td {
-    padding: 0.5mm 0.8mm;
+    padding: 0.25mm 0.8mm;
     min-width: 0;
     overflow: hidden;
     box-sizing: border-box;
@@ -469,6 +476,10 @@ h2 {
       padding-bottom: 0 !important;
       break-after: avoid-page !important;
       page-break-after: avoid !important;
+    }
+
+    body:not(.files) .handwriting-sheet {
+      grid-template-rows: 14mm 32mm 34mm 82mm 15mm;
     }
 
     .memo-section {
