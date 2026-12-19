@@ -306,7 +306,7 @@
     EVENTS.forEach(function (eventItem) {
       var eventValue = record.events && record.events[eventItem.key] ? record.events[eventItem.key] : {};
       getEventTimeInput(eventItem.key).value = eventValue.time || "";
-      getEventTempInput(eventItem.key).value = eventValue.temp || "";
+      getEventTempInput(eventItem.key).value = eventValue.temp ?? "";
     });
 
     for (var minute = 0; minute <= 15; minute += 1) {
@@ -1260,6 +1260,7 @@
         key: eventItem.key,
         label: eventItem.label,
         minute: seconds === null ? null : seconds / 60,
+        time: seconds === null ? "" : secondsToTime(seconds),
         temp: parseChartNumber(record ? saved?.temp : getEventTempInput(eventItem.key).value)
       };
     }).filter(function (eventItem) {
@@ -1356,12 +1357,13 @@
       );
     }
     const hasVisibleRor = data.rors.some(point => point.value !== null);
-    syncRorControls(data.bottomMinute, hasTemperature || hasRor, afterBottom, hasVisibleRor);
+    const hasChartData = hasTemperature || hasRor || data.events.length > 0;
+    syncRorControls(data.bottomMinute, hasChartData, afterBottom, hasVisibleRor);
     const canvas = target.canvas;
     const context = target.context;
     const wrapper = canvas.parentElement;
 
-    if (!hasTemperature && !hasRor) {
+    if (!hasChartData) {
       wrapper.classList.remove("has-data");
       clearChartTarget(target, true);
       return;
@@ -1384,14 +1386,17 @@
       bottom: isPrint ? 20 : (size.width < 560 ? 30 : 38)
     };
     plot.width = size.width - plot.left - plot.right;
+    const eventLabels = layoutEventLabels(ctx, plot, data, isPrint);
+    plot.top += eventLabels.height;
     plot.height = size.height - plot.top - plot.bottom;
 
     const scales = buildChartScales(data, plot);
     clearChartTarget(target, false);
     drawAxes(ctx, plot, scales, size, afterBottom, hasVisibleRor);
-    drawEventMarkers(ctx, plot, scales, data.events);
+    drawEventMarkers(ctx, plot, scales, eventLabels);
     drawTemperatureLine(ctx, plot, scales, data.temperatures);
     drawRorLine(ctx, plot, scales, data.rors, afterBottom);
+    drawEventPoints(ctx, scales, data.events);
   }
 
   function syncRorControls(bottomMinute, hasData, afterBottom, hasVisibleRor) {
@@ -1492,58 +1497,64 @@
     ctx.restore();
   }
 
-  function drawEventMarkers(ctx, plot, scales, events) {
-    const labelRows = {};
+  function layoutEventLabels(ctx, plot, data, isPrint) {
+    const fontSize = isPrint ? 8 : 11;
+    const font = fontSize + "px -apple-system, BlinkMacSystemFont, sans-serif";
+    const lineHeight = fontSize + 2;
+    const rowHeight = lineHeight * 2 + 2;
+    const rowEdges = [];
+    const right = plot.left + plot.width;
+    ctx.save();
+    ctx.font = font;
+    const labels = data.events.slice().sort((a, b) => a.minute - b.minute).map(event => {
+      const detail = event.time + (event.temp === null ? "" : " / " + event.temp + "℃");
+      const halfWidth = Math.max(ctx.measureText(event.label).width, ctx.measureText(detail).width) / 2;
+      const x = plot.left + (event.minute / data.xMax) * plot.width;
+      const center = Math.max(plot.left + halfWidth, Math.min(right - halfWidth, x));
+      const freeRow = rowEdges.findIndex(edge => edge + 8 <= center - halfWidth);
+      const row = freeRow === -1 ? rowEdges.length : freeRow;
+      rowEdges[row] = center + halfWidth;
+      return { event, detail, center, y: plot.top + row * rowHeight };
+    });
+    ctx.restore();
+    return { labels, height: rowEdges.length * rowHeight, font, lineHeight };
+  }
 
+  function drawEventMarkers(ctx, plot, scales, {labels, font, lineHeight}) {
     ctx.save();
     ctx.strokeStyle = "rgba(35, 75, 54, 0.48)";
     ctx.fillStyle = "#234b36";
     ctx.lineWidth = 1;
-    ctx.font = (isChartPrintMode() ? "8px" : "10px") + " -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.font = font;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     ctx.setLineDash([3, 4]);
-
-    events.forEach(function (eventItem) {
-      const x = scales.x(eventItem.minute);
-      const slot = Math.round(x / 34);
-      labelRows[slot] = (labelRows[slot] || 0) + 1;
-      const labelY = plot.top + 3 + ((labelRows[slot] - 1) % 3) * (isChartPrintMode() ? 9 : 13);
-
+    labels.forEach(({event, detail, center, y}) => {
+      const x = scales.x(event.minute);
       ctx.beginPath();
       ctx.moveTo(x, plot.top);
       ctx.lineTo(x, plot.top + plot.height);
       ctx.stroke();
-      ctx.fillText(eventItem.label, x, labelY);
-      if (eventItem.key === "endTemp" && eventItem.temp !== null) {
-        drawEndEventPoint(ctx, plot, scales, eventItem, labelY);
-      }
+      ctx.fillText(event.label, center, y);
+      ctx.fillText(detail, center, y + lineHeight);
     });
     ctx.restore();
   }
 
-  function drawEndEventPoint(ctx, plot, scales, eventItem, eventLabelY) {
-    const x = scales.x(eventItem.minute);
-    const y = scales.tempY(eventItem.temp);
-    const label = formatAxisNumber(eventItem.temp) + "℃";
-    const labelHeight = isChartPrintMode() ? 9 : 11;
-    const abovePoint = y - 18;
-    const preferredY = abovePoint >= eventLabelY + labelHeight ? abovePoint : Math.max(y + 6, eventLabelY + labelHeight);
-    const labelY = Math.max(plot.top + 2, Math.min(plot.top + plot.height - 12, preferredY));
-
+  function drawEventPoints(ctx, scales, events) {
     ctx.save();
     ctx.setLineDash([]);
     ctx.fillStyle = "#234b36";
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(x, y, isChartPrintMode() ? 3 : 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#234b36";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillText(label, Math.max(plot.left + 14, Math.min(plot.left + plot.width - 14, x)), labelY);
+    const radius = isChartPrintMode() ? 2.5 : 3.5;
+    events.forEach(event => {
+      if (event.temp === null) return;
+      ctx.beginPath();
+      ctx.arc(scales.x(event.minute), scales.tempY(event.temp), radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
     ctx.restore();
   }
 
@@ -1659,6 +1670,7 @@
   function buildChartScales(data, plot) {
     const tempValues = data.temperatures
       .map(function (point) { return point.value; })
+      .concat(data.events.map(event => event.temp))
       .filter(function (value) { return value !== null; });
     const rorValues = data.rors
       .map(function (point) { return point.value; })
@@ -1683,7 +1695,7 @@
   }
 
   function parseChartNumber(value) {
-    const trimmed = String(value || "").trim();
+    const trimmed = String(value ?? "").trim();
     if (!trimmed) {
       return null;
     }
